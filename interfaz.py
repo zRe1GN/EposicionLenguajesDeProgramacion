@@ -1,11 +1,11 @@
 """Interfaz gráfica (Tkinter): inicio, juego y resultado en una sola ventana.
 
-Cubre RF1, RF2, RF3, RF4 y RF7. La clasificación (RF6) y el guardado (RF5)
-están pendientes: ver los comentarios TODO y almacenamiento.py.
+Cubre RF1 a RF7. El guardado y la lectura del historial están en
+almacenamiento.py; aquí solo se muestran sus resultados y errores.
 """
 
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk
 
 import almacenamiento
 from modelos import Partida, validar_alias, PUNTOS_POR_ACIERTO
@@ -28,6 +28,8 @@ class AplicacionQuiz(tk.Tk):
         self.contenedor = ttk.Frame(self, padding=20)
         self.contenedor.pack(fill="both", expand=True)
         self.bind("<Return>", self._al_pulsar_enter)
+        self.bind("<Escape>", self._al_pulsar_escape)
+        self._accion_escape = None  # función de la tecla Escape (p. ej. "Volver")
         for numero in range(1, 5):  # teclas 1-4 eligen opción (solo en pantalla de pregunta)
             self.bind(str(numero), lambda _e, i=numero - 1: self._elegir_con_tecla(i))
         self._variable_opcion = None
@@ -39,11 +41,16 @@ class AplicacionQuiz(tk.Tk):
         for widget in self.contenedor.winfo_children():
             widget.destroy()
         self._accion_enter = None
+        self._accion_escape = None
         self._variable_opcion = None
 
     def _al_pulsar_enter(self, _evento):
         if self._accion_enter:
             self._accion_enter()
+
+    def _al_pulsar_escape(self, _evento):
+        if self._accion_escape:
+            self._accion_escape()
 
     def _elegir_con_tecla(self, indice):
         if self._variable_opcion is not None and not self.partida.ya_respondida:
@@ -81,6 +88,7 @@ class AplicacionQuiz(tk.Tk):
             return
         self.ultimo_alias = alias
         self.partida = Partida(alias, list(self.banco))
+        self._partida_guardada = False  # RF5: se guarda una sola vez por partida
         self.mostrar_pregunta()
 
     # -------------------------------------------------------------- pregunta
@@ -182,19 +190,64 @@ class AplicacionQuiz(tk.Tk):
 
         Devuelve (texto, color). Nunca anuncia éxito si el guardado falló (P7).
         """
+        if self._partida_guardada:  # protección extra: nunca dos registros
+            return ("Partida guardada.", COLOR_OK)
         try:
-            almacenamiento.guardar_partida(self.partida)
-        except NotImplementedError:
-            return ("Aviso: el guardado aún no está implementado (RF5 pendiente).",
-                    COLOR_ERROR)
-        except Exception as error:  # fallo real de lectura/escritura
-            return (f"No se pudo guardar la partida: {error}", COLOR_ERROR)
-        return ("Partida guardada.", COLOR_OK)
+            registro = almacenamiento.guardar_partida(self.partida)
+        except almacenamiento.ErrorHistorial as error:
+            return (f"No se pudo guardar la partida. {error} "
+                    "El historial anterior no se modificó.", COLOR_ERROR)
+        self._partida_guardada = True
+        return (f"Partida guardada (partida n.º {registro['numero']}).", COLOR_OK)
 
     # ---------------------------------------------------------- clasificación
     def mostrar_clasificacion(self):
-        # TODO (compañero) RF6: cargar el historial con almacenamiento.cargar_historial(),
-        # obtener almacenamiento.mejores_cinco(...) y dibujar una pantalla con
-        # posición, alias y puntaje, más un botón "Volver" (a mostrar_inicio).
-        # Si la carga falla, mostrar el error sin inventar un historial vacío.
-        messagebox.showinfo("Clasificación", "Pendiente de implementar (RF6).")
+        """RF6: las cinco mejores partidas (o todas si hay menos de cinco)."""
+        # Volver a la pantalla desde la que se llegó (inicio o resultado).
+        desde_resultado = self.partida is not None and self.partida.terminada
+        volver = self._volver_a_resultado if desde_resultado else self.mostrar_inicio
+
+        self._limpiar()
+        ttk.Label(self.contenedor, text="Clasificación: 5 mejores partidas",
+                  font=("TkDefaultFont", 16, "bold")).pack(anchor="w", pady=(0, 10))
+
+        try:
+            mejores = almacenamiento.mejores_cinco(almacenamiento.cargar_historial())
+        except almacenamiento.ErrorHistorial as error:
+            # P7: se informa el problema; no se muestra un historial vacío inventado.
+            ttk.Label(self.contenedor,
+                      text=f"No se pudo leer el historial. {error}",
+                      foreground=COLOR_ERROR, wraplength=460).pack(anchor="w", pady=5)
+            mejores = None
+
+        if mejores == []:
+            ttk.Label(self.contenedor,
+                      text="Aún no hay partidas registradas. ¡Juega la primera!"
+                      ).pack(anchor="w", pady=5)
+        elif mejores:
+            tabla = ttk.Frame(self.contenedor)
+            tabla.pack(anchor="w", pady=5)
+            encabezados = ("Puesto", "Alias", "Aciertos", "Puntaje", "Partida n.º")
+            for columna, titulo in enumerate(encabezados):
+                ttk.Label(tabla, text=titulo, font=("TkDefaultFont", 10, "bold")
+                          ).grid(row=0, column=columna, sticky="w", padx=(0, 18), pady=(0, 4))
+            for fila, registro in enumerate(mejores, start=1):
+                valores = (f"{fila}.", registro["alias"], registro["aciertos"],
+                           registro["puntaje"], registro["numero"])
+                for columna, valor in enumerate(valores):
+                    ttk.Label(tabla, text=str(valor)
+                              ).grid(row=fila, column=columna, sticky="w", padx=(0, 18))
+
+        botones = ttk.Frame(self.contenedor)
+        botones.pack(anchor="w", pady=15)
+        boton_volver = ttk.Button(botones, text="Volver", command=volver)
+        boton_volver.pack(side="left", padx=(0, 8))
+        ttk.Button(botones, text="Jugar de nuevo",
+                   command=self.mostrar_inicio).pack(side="left")
+        boton_volver.focus_set()
+        self._accion_enter = volver
+        self._accion_escape = volver
+
+    def _volver_a_resultado(self):
+        """Vuelve a la pantalla de resultado sin volver a guardar (gracias a la bandera)."""
+        self.mostrar_resultado()
