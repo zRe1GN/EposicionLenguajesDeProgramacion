@@ -7,8 +7,8 @@ códigos RF1–RF7, P1–P7 y U1–U3 vienen de la guía del proyecto.
 ## Integrantes y aportes
 | Integrante | Aporte |
 |---|---|
-| Juan Manuel Hurtado Mejía (zRe1GN) | Primera mitad: `modelos.py` (Pregunta, Partida, validar_alias), `preguntas.py`, `interfaz.py` (inicio, juego, resultado, teclado), `main.py`. RF1–RF4 y RF7. |
-| SOLFAZZER | Segunda mitad: `almacenamiento.py` (historial JSON, consecutivo, escritura segura, errores), pantalla de clasificación en `interfaz.py`, pruebas `tests/` (U1–U3 y extra), pruebas P1–P7 y este README. RF5, RF6 y P7. |
+| Juan Manuel Hurtado Mejia (zRe1GN) | Primera mitad: `modelos.py` (Pregunta, Partida, validar_alias), `preguntas.py`, `interfaz.py` (inicio, juego, resultado, teclado), `main.py`. RF1–RF4 y RF7. |
+| David Narvaez Loaiza (SOLFAZZER) | Segunda mitad: `almacenamiento.py` (historial JSON, consecutivo, escritura segura, errores), pantalla de clasificación en `interfaz.py`, pruebas `tests/` (U1–U3 y extra), pruebas P1–P7, mejora de usabilidad y este README. RF5, RF6 y P7. |
 
 **Repositorio:** https://github.com/zRe1GN/EposicionLenguajesDeProgramacion (rama `Primera-Parte`, que contiene ambas mitades).
 
@@ -35,6 +35,7 @@ python -m unittest -v    # ejecuta las pruebas (no abre ventanas)
 | `interfaz.py` | Interfaz | Pantallas de inicio, pregunta, resultado y clasificación en una ventana. |
 | `main.py` | — | Punto de entrada. |
 | `tests/` | Pruebas | `test_logica.py` (U1–U3 y casos extra) y `test_almacenamiento.py` (RF5, RF6, P5–P7). |
+| `evidencias/` | — | Capturas de las pruebas manuales P1–P7 y de la mejora de usabilidad. |
 
 ## Ubicación de los datos
 El historial se guarda en **`datos/historial.json`**, dentro de la carpeta del proyecto
@@ -59,21 +60,26 @@ Para empezar desde cero, basta con borrar `datos/historial.json`. Esa carpeta es
   Las pruebas de almacenamiento usan una carpeta temporal y no tocan el historial real.
 
 ## Pruebas manuales P1–P7
+Realizadas en Windows con la aplicación real. Las capturas están en la carpeta `evidencias/`.
+
 | ID | Acción | Esperado | Obtenido | ¿Coincide? |
 |---|---|---|---|---|
-| P1 | Iniciar con alias vacío o solo espacios | No inicia y pide un alias válido | Muestra "Escribe un alias para iniciar la partida." y no inicia | Sí |
-| P2 | Confirmar sin elegir; luego acertar y confirmar varias veces | No avanza; suma solo 10 | Muestra "Selecciona una opción…". Tras confirmar se bloquean las opciones y el botón; puntaje 10 | Sí |
-| P3 | 7 correctas y 3 incorrectas | 7 aciertos, 3 errores, 70; un registro | Muestra 7 / 3 / 70 y "Partida guardada (partida n.º 1)". El JSON tiene 1 registro | Sí |
-| P4 | Jugar de nuevo y fallar todo | Empieza desde cero, termina en 0, se conserva la anterior | Pregunta 1 de 10, puntaje 0 / 100; historial con 70 y 0 | Sí |
-| P5 | Historial vacío; registrar 50, 90, 90, 20, 80 y 100; reiniciar | Solo 5: 100, 90, 90, 80, 50; empate por orden | 100 (n.º 6), 90 (n.º 2), 90 (n.º 3), 80 (n.º 5), 50 (n.º 1) | Sí |
-| P6 | Copia del proyecto sin `datos/` | Abre sin error y guarda la primera | Clasificación: "Aún no hay partidas registradas". Al terminar se crea el archivo con la partida n.º 1 | Sí |
-| P7 | Dañar `historial.json` (p. ej. escribir `{roto`) y terminar una partida | Mensaje claro, sin anunciar éxito ni vaciar el historial | "No se pudo guardar la partida. El archivo de historial está dañado… El historial anterior no se modificó." El archivo queda igual y la clasificación muestra "No se pudo leer el historial" | Sí |
+| P1 | Iniciar con alias vacío o solo espacios | No inicia y pide un alias válido | No inicia; muestra "Escribe un alias para iniciar la partida." ([P1](evidencias/P1.png)) | Sí |
+| P2 | Confirmar sin elegir; luego acertar y confirmar varias veces | No avanza; suma solo 10 | Muestra "Selecciona una opción antes de confirmar." Tras acertar: "¡Correcto! +10 puntos", opciones y Confirmar bloqueados ([P2a](evidencias/P2a.png), [P2b](evidencias/P2b.png)) | Sí |
+| P3 | 7 correctas y 3 incorrectas | 7 aciertos, 3 errores, 70; un registro | 7 / 3 / 70 / 100 y "Partida guardada (partida n.º 3)" ([P3](evidencias/P3.png)) | Sí |
+| P4 | Jugar de nuevo y fallar todo | Empieza de cero, termina en 0 y se conserva la anterior | 0 aciertos, 10 errores, 0 / 100 (partida n.º 4). La clasificación conserva las partidas anteriores ([P4a](evidencias/P4a.png), [P4b](evidencias/P4b.png)) | Sí |
+| P5 | Historial vacío; registrar 50, 90, 90, 20, 80 y 100; reiniciar | Solo 5: 100, 90, 90, 80, 50; empate por orden | 100 (n.º 6), 90 (n.º 2), 90 (n.º 3), 80 (n.º 5), 50 (n.º 1); el 20 no aparece ([P5](evidencias/P5.png)) | Sí |
+| P6 | Proyecto sin historial previo | Abre sin error y guarda la primera | "Aún no hay partidas registradas"; luego la primera partida queda como n.º 1 ([P6a](evidencias/P6a.png), [P6b](evidencias/P6b.png)) | Sí |
+| P7 | Escribir `{roto` en `datos/historial.json` y terminar una partida | Mensaje claro, sin anunciar éxito ni vaciar el historial | "No se pudo guardar la partida. El archivo de historial está dañado… El historial anterior no se modificó." El archivo conserva `{roto` ([P7a](evidencias/P7a.png), [P7b](evidencias/P7b.png)) | Sí |
 
-> Ejecutadas con la aplicación real (Tkinter 8.6) mediante un script que simula clics y teclas.
-> **Repítanlas a mano en su computador antes de la sustentación** y corrijan esta tabla si algo cambia.
+Además, las pruebas automáticas de `tests/test_almacenamiento.py` repiten P5, P6 y P7 con un archivo temporal.
 
-**Prueba con un compañero:** _[nombre]_ jugó sin instrucciones. Dificultad observada: _[completar]_.
-Mejora realizada: _[completar]_.
+## Prueba con un compañero
+Un compañero jugó una partida y consultó la clasificación sin recibir instrucciones.
+
+- **Dificultad observada:** después de elegir una opción, pulsaba *Siguiente* antes de *Confirmar*. El botón estaba visible aunque desactivado, así que no pasaba nada y no quedaba claro qué faltaba. Fue una dificultad menor.
+- **Mejora realizada:** *Siguiente* ya no aparece hasta confirmar la respuesta. Debajo de las opciones hay una indicación ("Elige una opción y pulsa Confirmar (o Enter) para ver si acertaste") y, al elegir una opción, el foco pasa solo a *Confirmar* ([antes y después de confirmar](evidencias/mejora_usabilidad.png)).
+- **Teclado:** el recorrido completo se puede hacer sin ratón con Tab, Espacio, teclas 1–4, Enter y Escape.
 
 ## Paradigma y estructuras
 - **Programación orientada a objetos:** `Pregunta` (dataclass inmutable, `frozen=True`) y `Partida`
