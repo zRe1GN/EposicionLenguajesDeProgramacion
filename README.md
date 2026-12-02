@@ -8,7 +8,9 @@ códigos RF1–RF7, P1–P7 y U1–U3 vienen de la guía del proyecto.
 | Integrante | Aporte |
 |---|---|
 | Juan Manuel Hurtado Mejía (zRe1GN) | Primera mitad: `modelos.py` (Pregunta, Partida, validar_alias), `preguntas.py`, `interfaz.py` (inicio, juego, resultado, teclado), `main.py`. RF1–RF4 y RF7. |
-| _[Tu nombre]_ | Segunda mitad: `almacenamiento.py` (historial JSON, consecutivo, escritura segura, errores), pantalla de clasificación en `interfaz.py`, pruebas `tests/` (U1–U3 y extra), pruebas P1–P7 y este README. RF5, RF6 y P7. |
+| SOLFAZZER | Segunda mitad: `almacenamiento.py` (historial JSON, consecutivo, escritura segura, errores), pantalla de clasificación en `interfaz.py`, pruebas `tests/` (U1–U3 y extra), pruebas P1–P7 y este README. RF5, RF6 y P7. |
+
+**Repositorio:** https://github.com/zRe1GN/EposicionLenguajesDeProgramacion (rama `Primera-Parte`, que contiene ambas mitades).
 
 **Tema:** lenguajes de programación. **Lenguaje:** Python 3 con Tkinter (biblioteca estándar, sin dependencias externas).
 
