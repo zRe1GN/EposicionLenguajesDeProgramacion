@@ -13,6 +13,8 @@ from preguntas import NOMBRE_TRIVIA
 
 COLOR_OK = "#1a7f37"
 COLOR_ERROR = "#b42318"
+COLOR_AYUDA = "#555555"
+TEXTO_AYUDA = "Elige una opción y pulsa Confirmar (o Enter) para ver si acertaste."
 
 
 class AplicacionQuiz(tk.Tk):
@@ -55,6 +57,7 @@ class AplicacionQuiz(tk.Tk):
     def _elegir_con_tecla(self, indice):
         if self._variable_opcion is not None and not self.partida.ya_respondida:
             self._variable_opcion.set(indice)
+            self._al_elegir_opcion()
 
     # ---------------------------------------------------------------- inicio
     def mostrar_inicio(self):
@@ -106,11 +109,14 @@ class AplicacionQuiz(tk.Tk):
         self._radios = []
         for indice, texto in enumerate(pregunta.opciones):
             radio = ttk.Radiobutton(self.contenedor, text=f"{indice + 1}. {texto}",
-                                    variable=self._variable_opcion, value=indice)
+                                    variable=self._variable_opcion, value=indice,
+                                    command=self._al_elegir_opcion)
             radio.pack(anchor="w", pady=2)
             self._radios.append(radio)
 
-        self.etiqueta_feedback = ttk.Label(self.contenedor, text="", wraplength=460)
+        # Mejora tras la prueba con un compañero: indicar el orden de los pasos.
+        self.etiqueta_feedback = ttk.Label(
+            self.contenedor, text=TEXTO_AYUDA, foreground=COLOR_AYUDA, wraplength=460)
         self.etiqueta_feedback.pack(anchor="w", pady=10)
 
         botones = ttk.Frame(self.contenedor)
@@ -119,10 +125,16 @@ class AplicacionQuiz(tk.Tk):
                                           command=self._confirmar)
         self.boton_confirmar.pack(side="left", padx=(0, 8))
         texto_siguiente = "Ver resultado" if self.partida.es_ultima else "Siguiente"
+        # "Siguiente" no se muestra hasta confirmar, para que no se pulse antes de tiempo.
         self.boton_siguiente = ttk.Button(botones, text=texto_siguiente,
-                                          command=self._siguiente, state="disabled")
-        self.boton_siguiente.pack(side="left")
+                                          command=self._siguiente)
         self._accion_enter = self._enter_en_pregunta
+
+    def _al_elegir_opcion(self):
+        """Al elegir una opción, el foco pasa a Confirmar (siguiente paso esperado)."""
+        if not self.partida.ya_respondida:
+            self.etiqueta_feedback.config(text=TEXTO_AYUDA, foreground=COLOR_AYUDA)
+            self.boton_confirmar.focus_set()
 
     def _enter_en_pregunta(self):
         if self.partida.ya_respondida:
@@ -147,7 +159,8 @@ class AplicacionQuiz(tk.Tk):
             self.etiqueta_feedback.config(
                 text=f"Incorrecto. La respuesta correcta era: {pregunta.texto_correcto}",
                 foreground=COLOR_ERROR)
-        self.boton_siguiente.state(["!disabled"])
+        if not self.boton_siguiente.winfo_manager():  # mostrarlo una sola vez
+            self.boton_siguiente.pack(side="left")
         self.boton_siguiente.focus_set()
 
     def _siguiente(self):
